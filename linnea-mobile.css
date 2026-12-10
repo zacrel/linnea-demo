@@ -1,0 +1,34 @@
+.mobile-cancel-placement {display:none}
+@media (max-width:768px) {
+  .linnea-mobile-enabled .mobile-cancel-placement {display:block;position:absolute;bottom:8px;left:12px;z-index:3;min-height:40px;padding:8px 12px;border:1px solid #b8c0b8;border-radius:6px;background:#fffffff0;color:#30352f}
+  html.linnea-mobile-enabled body {height:100dvh;min-height:0;overflow:hidden}
+  .linnea-mobile-enabled .mobile-only-blocker {display:none!important}
+  .linnea-mobile-enabled #app {display:flex!important;flex-direction:column;height:100dvh;width:100%;overflow:hidden}
+  .linnea-mobile-enabled #introModal:not(.hiro-hidden) {display:grid!important;overflow:auto;padding:12px}
+  .linnea-mobile-enabled .hiro-card {max-height:calc(100dvh - 24px);overflow:auto}
+  .linnea-mobile-enabled .hiro-card__body {padding:12px;gap:10px}
+  .linnea-mobile-enabled .hiro-grid-2 {grid-template-columns:1fr 1fr}
+  .linnea-mobile-enabled .main-area {min-height:0;flex:1}
+  .linnea-mobile-enabled .main-area>h3 {font-size:17px;padding:8px 12px 0}
+  .linnea-mobile-enabled #main-info {padding:5px 12px 0;font-size:12px}
+  .linnea-mobile-enabled #main-info-2nd {padding:3px 12px 4px;font-size:11px}
+  .linnea-mobile-enabled .wc-legend {left:12px;top:4px;font-size:11px;padding:4px 6px}
+  .linnea-mobile-enabled .sidebar {width:100%;height:34dvh;min-height:180px;border-left:0;border-top:1px solid #ddd}
+  .linnea-mobile-enabled .sidebar-header {display:none}
+  .linnea-mobile-enabled .sidebar-footer {padding:6px 10px;padding-bottom:max(6px,env(safe-area-inset-bottom))}
+  .linnea-mobile-enabled .btn {min-height:40px}
+  .linnea-mobile-enabled .item-grid {grid-template-columns:repeat(3,minmax(0,1fr))}
+  .linnea-mobile-enabled .object-card {font-size:11px}
+  .linnea-mobile-enabled .object-card img {height:65px;object-fit:contain}
+  .linnea-mobile-enabled .sidebar-toggle {right:8px;top:auto;bottom:calc(34dvh + 8px);transform:none;width:40px;height:40px;z-index:20;rotate:90deg}
+  .linnea-mobile-enabled .app.sidebar-collapsed .sidebar {width:100%;height:0;min-height:0;border:0}
+  .linnea-mobile-enabled .app.sidebar-collapsed .sidebar-toggle {right:8px;bottom:8px}
+  .linnea-mobile-enabled .wc-modal {padding:12px}
+}
+@media (max-width:768px) and (orientation:landscape) {
+  .linnea-mobile-enabled #app {flex-direction:row}
+  .linnea-mobile-enabled .sidebar {width:240px;height:100%;min-height:0}
+  .linnea-mobile-enabled .app.sidebar-collapsed .sidebar {width:0;height:100%}
+  .linnea-mobile-enabled .sidebar-toggle {right:248px;bottom:8px;rotate:0deg}
+  .linnea-mobile-enabled .item-grid {grid-template-columns:repeat(2,minmax(0,1fr))}
+}

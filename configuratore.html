@@ -1,0 +1,2867 @@
+<!doctype html><html lang="it"><head><title>LINNEA — Configuratore demo</title><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"></head><body>
+    <meta charset="UTF-8"><script src="linnea-config.js"></script>
+    <title>Configuratore Linnea 3D - Assemblaggio parete</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <section class="mobile-only-blocker" aria-label="Configuratore non disponibile su mobile">
+        <div class="mobile-only-blocker__inner">
+            <div class="mobile-only-blocker__icon" aria-hidden="true">
+                <svg viewbox="0 0 180 130" xmlns="http://www.w3.org/2000/svg" role="img">
+                    <rect x="8" y="12" width="42" height="98" rx="5" fill="#000"></rect>
+                    <rect x="24" y="24" width="10" height="48" fill="#fff"></rect>
+                    <circle cx="29" cy="84" r="4.5" fill="#fff"></circle>
+                    <circle cx="29" cy="98" r="9" fill="#fff"></circle>
+
+                    <rect x="66" y="30" width="96" height="58" rx="2" fill="#000"></rect>
+                    <rect x="76" y="40" width="76" height="38" fill="#fff"></rect>
+                    <circle cx="114" cy="80" r="3.8" fill="#fff"></circle>
+
+                    <path d="M92 92H136L148 104V110H80V104L92 92Z" fill="#000"></path>
+                </svg>
+            </div>
+
+            <p class="mobile-only-blocker__text">
+                Il configuratore non è disponibile per i dispositivi mobile.<br>
+                <strong>Passa ad un dispositivo desktop</strong> per poterlo utilizzare.
+            </p>
+
+            <a href="index.html" class="hiro-btn mobile-only-blocker__back"> Torna indietro </a>
+        </div>
+    </section>
+
+    <style>
+        :root {
+            --sidebar-width: 360px;
+            --hiro-bg: #ffffff;
+            --hiro-fg: #111111;
+            --hiro-muted: rgba(17, 17, 17, 0.62);
+            --hiro-border: rgba(17, 17, 17, 0.12);
+            --hiro-overlay: rgba(0, 0, 0, 0.52);
+            --hiro-radius: 18px;
+        }
+
+        @media (max-width: 900px) {
+            :root {
+                --sidebar-width: 300px;
+            }
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            /* stack in stile hiro.design */
+            font-family:
+                system-ui,
+                -apple-system,
+                BlinkMacSystemFont,
+                "Segoe UI",
+                "Helvetica Neue",
+                Arial,
+                sans-serif;
+            height: 100vh;
+            overflow: hidden;
+            background: #f0f2f5;
+        }
+
+        .app {
+            position: relative;
+            display: flex;
+            height: 100vh;
+            width: 100vw;
+            overflow: hidden;
+        }
+
+        /* AREA SINISTRA */
+        .main-area {
+            flex: 1;
+            overflow: auto;
+            padding: 1rem;
+            background: #fafafa;
+        }
+
+        #main-info {
+            padding-top: 10px;
+        }
+
+        #main-info-2nd {
+            padding-bottom: 20px;
+            font-size: 14px;
+        }
+
+        /* SIDEBAR DESTRA */
+        .sidebar {
+            width: var(--sidebar-width);
+            background: #ffffff;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            transition: width 0.25s ease;
+            border-left: 1px solid #e5e7eb;
+        }
+
+        .sidebar-header {
+            padding: 1rem;
+            background: #f7f7f7;
+        }
+
+        .sidebar-body {
+            flex: 1;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .sidebar-footer {
+            padding: 0.8rem 1rem;
+            display: flex;
+            justify-content: flex-end;
+            gap: 0.5rem;
+            background: #f7f7f7;
+        }
+
+        .btn {
+            border: none;
+            border-radius: 4px;
+            padding: 0.4rem 0.9rem;
+            font-size: 0.84rem;
+            cursor: pointer;
+        }
+
+        .btn-primary {
+            background: #2563eb;
+            color: #ffffff;
+        }
+
+        .btn-secondary {
+            background: #e5e7eb;
+            color: #111827;
+        }
+
+        /* SIDEBAR COLLASSATA */
+        .app.sidebar-collapsed .sidebar {
+            width: 0;
+            border-left: none;
+        }
+
+        .app.sidebar-collapsed .sidebar * {
+            display: none;
+        }
+
+        /* TOGGLE CIRCOLETTO */
+        .sidebar-toggle {
+            position: absolute;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            border: none;
+            background: #111827;
+            color: #ffffff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(15, 23, 42, 0.25);
+            font-size: 0.9rem;
+            transition:
+                right 0.25s ease,
+                background 0.15s ease,
+                transform 0.08s ease;
+            z-index: 10;
+        }
+
+        .sidebar-toggle {
+            right: calc(var(--sidebar-width) - 18px);
+        }
+
+        .app.sidebar-collapsed .sidebar-toggle {
+            right: 18px;
+        }
+
+        .sidebar-toggle:active {
+            transform: translateY(-50%) scale(0.96);
+        }
+
+        /* ACCORDION (nessun padding/margini/gap/bordi su accordion ed elementi) */
+        .accordion {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+        }
+
+        .accordion-item {
+            display: flex;
+            flex-direction: column;
+            flex: 0 0 auto;
+            border: none;
+        }
+
+        .accordion-item.open {
+            flex: 1 1 auto;
+        }
+
+        .accordion-item.disabled .accordion-header {
+            background: #dddddd;
+            color: #888;
+            cursor: not-allowed;
+        }
+
+        .accordion-item.disabled .accordion-content {
+            display: none !important;
+        }
+
+        .accordion-item.disabled * {
+            pointer-events: none;
+        }
+
+        .accordion-header {
+            width: 100%;
+            border: none;
+            background: #e5e5e5;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            cursor: pointer;
+            font-size: 0.9rem;
+            font-weight: 600;
+        }
+
+        .accordion-header span {
+            flex: 1;
+            text-align: left;
+            text-indent: 0.8rem;
+            /* non è padding/margine */
+        }
+
+        .accordion-header .chevron {
+            flex: 0 0 auto;
+            width: 40px;
+            text-align: center;
+        }
+
+        .accordion-content {
+            overflow: hidden;
+            height: 0;
+            transition: height 0.35s cubic-bezier(0.25, 0.8, 0.25, 1);
+            background: #f2f2f2;
+        }
+
+        .accordion-inner {
+            height: 100%;
+            overflow: auto;
+        }
+
+        /* GRIGLIA OGGETTI (nessun padding/margini/gap/bordi sugli elementi) */
+        .item-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+        }
+
+        .object-card {
+            display: flex;
+            flex-direction: column;
+            background: transparent;
+            border: none;
+            cursor: pointer;
+            user-select: none;
+            transition:
+                background 0.15s ease,
+                box-shadow 0.15s ease,
+                transform 0.08s ease;
+        }
+
+        .object-card:active {
+            transform: scale(0.98);
+        }
+
+        .object-image {
+            border: none;
+            aspect-ratio: 4 / 3;
+            background: #dcdcdc;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.75rem;
+        }
+
+        .object-title {
+            border: none;
+            text-align: center;
+            font-size: 0.8rem;
+            line-height: 1.4;
+        }
+
+        .object-meta {
+            border: none;
+            text-align: center;
+            font-size: 0.7rem;
+            opacity: 0.8;
+            line-height: 1.3;
+        }
+
+        /* STATO SELEZIONATO (senza bordi) */
+        .object-card.selected .object-image {
+            background: #272727;
+            color: #ffffff;
+        }
+
+        .object-card.selected {
+            background: #2563eb;
+            color: #ffffff;
+            border: 1px solid #2563eb;
+        }
+
+        @media (max-width: 900px) {
+            .item-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @media (max-width: 600px) {
+            .item-grid {
+                grid-template-columns: repeat(1, 1fr);
+            }
+        }
+
+        .hiro-modal {
+            position: fixed;
+            inset: 0;
+            z-index: 9999;
+            display: grid;
+            place-items: center;
+            padding: clamp(16px, 3vw, 28px);
+            background: var(--hiro-overlay);
+            backdrop-filter: blur(6px);
+            -webkit-backdrop-filter: blur(6px);
+        }
+
+        .hiro-card {
+            width: min(920px, 100%);
+            background: var(--hiro-bg);
+            color: var(--hiro-fg);
+            border: 1px solid var(--hiro-border);
+            border-radius: var(--hiro-radius);
+            box-shadow: 0 30px 90px rgba(0, 0, 0, 0.28);
+            overflow: hidden;
+        }
+
+        .hiro-card__header {
+            padding: clamp(18px, 2.2vw, 28px);
+            border-bottom: 1px solid var(--hiro-border);
+        }
+
+        .hiro-eyebrow {
+            font: inherit;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            font-size: 12px;
+            color: var(--hiro-muted);
+            margin: 0 0 10px 0;
+        }
+
+        .hiro-title {
+            font: inherit;
+            font-weight: 600;
+            letter-spacing: -0.02em;
+            line-height: 1.12;
+            margin: 0;
+            font-size: clamp(22px, 2.4vw, 34px);
+        }
+
+        .hiro-subtitle {
+            margin: 12px 0 0 0;
+            color: var(--hiro-muted);
+            line-height: 1.55;
+            font-size: 14.5px;
+            max-width: 70ch;
+            padding-top: 10px;
+        }
+
+        .hiro-card__body {
+            padding: clamp(18px, 2.2vw, 28px);
+            display: grid;
+            grid-template-columns: 1.15fr 0.85fr;
+            gap: 16px;
+        }
+
+        @media (max-width: 820px) {
+            .hiro-card__body {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .hiro-panel {
+            border: 1px solid var(--hiro-border);
+            border-radius: 14px;
+            padding: 16px;
+            background: rgba(17, 17, 17, 0.02);
+        }
+
+        .hiro-panel h3 {
+            margin: 0 0 12px 0;
+            font-size: 14px;
+            font-weight: 600;
+            letter-spacing: 0.01em;
+        }
+
+        .hiro-grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        @media (max-width: 520px) {
+            .hiro-grid-2 {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .hiro-field {
+            display: grid;
+            gap: 6px;
+            margin-bottom: 12px;
+        }
+
+        .hiro-label {
+            font-size: 12.5px;
+            color: var(--hiro-muted);
+        }
+
+        /* Inputs “minimali” */
+        .hiro-input,
+        .hiro-select {
+            font: inherit;
+            width: 100%;
+            box-sizing: border-box;
+            border: 1px solid var(--hiro-border);
+            border-radius: 12px;
+            padding: 12px 12px;
+            background: #fff;
+            color: var(--hiro-fg);
+            outline: none;
+        }
+
+        .hiro-input:focus,
+        .hiro-select:focus {
+            border-color: rgba(17, 17, 17, 0.28);
+            box-shadow: 0 0 0 4px rgba(17, 17, 17, 0.08);
+        }
+
+        .hiro-hint {
+            margin: 10px 0 0 0;
+            font-size: 12.5px;
+            color: var(--hiro-muted);
+            line-height: 1.5;
+        }
+
+        .hiro-error {
+            display: none;
+            margin-top: 10px;
+            padding: 10px 12px;
+            border-radius: 12px;
+            border: 1px solid rgba(210, 36, 36, 0.25);
+            background: rgba(210, 36, 36, 0.08);
+            color: #7f1414;
+            font-size: 13px;
+            line-height: 1.4;
+        }
+
+        .hiro-card__footer {
+            padding: 16px clamp(18px, 2.2vw, 28px) clamp(18px, 2.2vw, 28px);
+            border-top: 1px solid var(--hiro-border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .hiro-footnote {
+            font-size: 12.5px;
+            color: var(--hiro-muted);
+        }
+
+        /* CTA “Hiro-like”: nero pieno, leggero hover */
+        .hiro-btn {
+            font: inherit;
+            border-radius: 999px;
+            padding: 12px 16px;
+            cursor: pointer;
+            border: 1px solid rgba(17, 17, 17, 0.9);
+            background: #111;
+            color: #fff;
+            font-weight: 600;
+            letter-spacing: 0.01em;
+            transition:
+                transform 0.08s ease,
+                opacity 0.15s ease;
+            white-space: nowrap;
+        }
+
+        .hiro-btn:hover {
+            opacity: 0.92;
+        }
+
+        .hiro-btn:active {
+            transform: translateY(1px);
+        }
+
+        .hiro-hidden {
+            display: none !important;
+        }
+        .local-catalog-mode #aggiungi-al-carrello { display: none !important; }
+    </style>
+
+    <div id="linnea-status" style="margin-top: 1rem; font-size: 0.95rem; color: #555; display: none"></div>
+<section id="localCatalogPanel" style="display:none;position:fixed;left:16px;top:16px;z-index:10001;max-width:min(460px,calc(100vw - 32px));padding:16px;background:#111;color:#fff;border-radius:12px;box-shadow:0 8px 28px rgba(0,0,0,.28);font:14px/1.45 system-ui,sans-serif">
+<strong>Configuratore locale — catalogo di prova</strong>
+<p style="margin:8px 0">Seleziona catalogo-linnea.json. Il carrello Shopify è disabilitato.</p>
+<input id="localCatalogFile" type="file" accept=".json,application/json" style="max-width:100%;color:#fff">
+<div id="localCatalogStatus" aria-live="polite" style="margin-top:8px"></div></section>
+
+    <!-- Fullscreen intro -->
+    <div id="introModal" class="hiro-modal" role="dialog" aria-modal="true" aria-labelledby="introTitle">
+        <div class="hiro-card">
+            <div class="hiro-card__header">
+                <p class="hiro-eyebrow">Configuratore</p>
+                <h2 id="introTitle" class="hiro-title">Progetta la tua LINNEA</h2>
+                <p class="hiro-subtitle">
+                    Inserisci le dimensioni della parete e scegli la finitura della scaffalatura. Sono dati necessari
+                    per iniziare la configurazione.
+                </p>
+            </div>
+
+            <div class="hiro-card__body">
+                <section class="hiro-panel" aria-label="Dimensioni parete">
+                    <h4>Dimensioni parete</h4>
+
+                    <div class="hiro-grid-2">
+                        <div class="hiro-field">
+                            <label class="hiro-label" for="wallWidth">Larghezza (cm) *</label>
+                            <input class="hiro-input" id="wallWidth" type="number" inputmode="decimal" min="1" step="0.1" placeholder="Es. 320" required>
+                        </div>
+
+                        <div class="hiro-field">
+                            <label class="hiro-label" for="wallHeight">Altezza (cm) *</label>
+                            <input class="hiro-input" id="wallHeight" type="number" inputmode="decimal" min="1" step="0.1" placeholder="Es. 260" required>
+                        </div>
+                    </div>
+
+                    <p class="hiro-hint">
+                        Suggerimento: usa la misura utile della parete (considerando battiscopa e ostacoli).
+                    </p>
+                </section>
+
+                <section class="hiro-panel" aria-label="Colore scaffalatura">
+                    <h4>Colore scaffalatura</h4>
+
+                    <div class="hiro-field">
+                        <label class="hiro-label" for="shelfColor">Seleziona colore *</label>
+                        <select class="hiro-select" id="shelfColor" required></select>
+                    </div>
+
+                    <div id="formError" class="hiro-error" aria-live="polite"></div>
+                </section>
+            </div>
+
+            <div class="hiro-card__footer">
+                <span class="hiro-footnote">* Campi obbligatori</span>
+                <button id="startBtn" class="hiro-btn" type="button">Iniziamo la configurazione</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="app" class="app">
+        <!-- AREA SINISTRA -->
+        <main class="main-area">
+            <h3>Progetta la tua LINNEA</h3>
+            <p id="main-info">Posiziona i montanti da sinistra a destra, poi premi "Prosegui con l'allestimento".</p>
+            <p id="main-info-2nd">* Attenzione: se devi rimuovere degli elementi procedi nell'ordine inverso.</p>
+            <div id="wall-configurator" class="wc-wrap" style="
+                    max-width: 900px;
+                    margin: auto;
+                    font-family:
+                        Inter,
+                        system-ui,
+                        Segoe UI,
+                        Roboto,
+                        Helvetica,
+                        Arial,
+                        sans-serif;
+                ">
+                <style>
+                    .wc-controls {
+                        display: grid;
+                        grid-template-columns: repeat(6, minmax(0, 1fr));
+                        gap: 0.75rem;
+                        align-items: end;
+                        margin-bottom: 1rem;
+                    }
+
+                    .wc-field {
+                        display: flex;
+                        flex-direction: column;
+                        gap: 0.25rem;
+                    }
+
+                    .wc-field label {
+                        font-size: 0.85rem;
+                        color: #444;
+                    }
+
+                    .wc-field input,
+                    .wc-field select {
+                        border: 1px solid #d0d5dd;
+                        border-radius: 0.5rem;
+                        padding: 0.5rem 0.6rem;
+                        background: #fff;
+                        font-size: 0.95rem;
+                    }
+
+                    .wc-field button {
+                        border: 1px solid #d0d5dd;
+                        border-radius: 0.5rem;
+                        padding: 0.5rem 0.6rem;
+                        font-size: 0.95rem;
+                    }
+
+                    .wc-btn {
+                        cursor: pointer;
+                        background: #0ea5e9;
+                        color: #fff;
+                        border: 0;
+                    }
+
+                    .wc-btn.secondary {
+                        background: #f44336;
+                    }
+
+                    .wc-btn:disabled {
+                        opacity: 0.6;
+                        cursor: not-allowed;
+                    }
+
+                    .wc-pill {
+                        display: inline-flex;
+                        gap: 0.25rem;
+                        align-items: center;
+                        padding: 0.25rem 0.5rem;
+                        border: 1px dashed #cbd5e1;
+                        border-radius: 999px;
+                        font-size: 0.8rem;
+                        color: #475569;
+                    }
+
+                    .wc-canvas-wrap {
+                        position: relative;
+                        /*border:1px solid #e2e8f0;border-radius:.75rem;background:
+		      linear-gradient(#f8fafc,#fff) padding-box, 
+		      repeating-linear-gradient(90deg,#f1f5f9 0 1px,transparent 1px 20px),
+		      repeating-linear-gradient(0deg,#f1f5f9 0 1px,transparent 1px 20px);*/
+                        overflow: hidden;
+                    }
+
+                    .wc-legend {
+                        display: flex;
+                        gap: 0.5rem;
+                        align-items: center;
+                        margin: 0.5rem 0;
+                        margin-top: 30px;
+                        color: #475569;
+                        font-size: 0.8rem;
+                        flex-wrap: wrap;
+                    }
+
+                    .wc-badge {
+                        width: 0.85rem;
+                        height: 0.85rem;
+                        border-radius: 0.2rem;
+                        display: inline-block;
+                    }
+
+                    .wc-tip {
+                        font-size: 0.8rem;
+                        color: #64748b;
+                    }
+
+                    /* Barra tooltip superiore */
+                    .wc-topbar {
+                        position: absolute;
+                        left: 0;
+                        right: 0;
+                        top: 0;
+                        display: none;
+                        align-items: center;
+                        justify-content: space-between;
+                        background: #0b1020;
+                        color: #fff;
+                        padding: 0.5rem 0.75rem;
+                        font-size: 0.9rem;
+                        z-index: 10;
+                        box-shadow: 0 8px 20px rgba(2, 6, 23, 0.25);
+                    }
+
+                    .wc-topbar .row {
+                        display: flex;
+                        gap: 1rem;
+                        flex-wrap: wrap;
+                    }
+
+                    .wc-topbar .muted {
+                        opacity: 0.8;
+                    }
+
+                    .wc-topbar .actions {
+                        display: flex;
+                        gap: 0.4rem;
+                    }
+
+                    .wc-topbar button {
+                        border: 0;
+                        border-radius: 0.4rem;
+                        padding: 0.35rem 0.6rem;
+                        font-size: 0.85rem;
+                        cursor: pointer;
+                    }
+
+                    .wc-topbar .del {
+                        background: #ef4444;
+                        color: #fff;
+                        display: none;
+                    }
+
+                    .wc-topbar .del:disabled {
+                        background: #9ca3af;
+                        color: #1f2937;
+                        cursor: not-allowed;
+                        display: none;
+                    }
+
+                    /* Palette moduli */
+                    .wc-mod-controls {
+                        display: none;
+                        grid-column: 1/-1;
+                        gap: 0.75rem;
+                        align-items: end;
+                    }
+
+                    .wc-mod-controls .wc-mod-row {
+                        display: flex;
+                        gap: 0.75rem;
+                        flex-wrap: wrap;
+                        align-items: end;
+                    }
+
+                    .wc-mod-controls .wc-field {
+                        min-width: 220px;
+                    }
+
+                    /* Modale conferma */
+                    .wc-modal-backdrop {
+                        position: fixed;
+                        inset: 0;
+                        background: rgba(15, 23, 42, 0.5);
+                        display: none;
+                        align-items: center;
+                        justify-content: center;
+                        z-index: 9999;
+                    }
+
+                    .wc-modal {
+                        background: #fff;
+                        border-radius: 0.75rem;
+                        max-width: 420px;
+                        width: 92%;
+                        padding: 1rem;
+                        box-shadow: 0 20px 60px rgba(2, 6, 23, 0.4);
+                    }
+
+                    .wc-modal h3 {
+                        margin: 0.25rem 0 0.5rem;
+                        font-size: 1.05rem;
+                    }
+
+                    .wc-modal .row {
+                        display: flex;
+                        gap: 0.5rem;
+                        justify-content: flex-end;
+                        margin-top: 1rem;
+                    }
+
+                    .wc-modal .row button {
+                        border: 1px solid #e2e8f0;
+                        border-radius: 0.5rem;
+                        padding: 0.45rem 0.75rem;
+                    }
+
+                    .wc-modal .row .danger {
+                        background: #ef4444;
+                        color: #fff;
+                        border-color: #ef4444;
+                    }
+
+                    .wc-note {
+                        margin: 0.35rem 0 0.6rem;
+                        font-size: 0.85rem;
+                        color: #475569;
+                    }
+
+                    .mobile-only-blocker {
+                        display: none;
+                    }
+
+                    .mobile-only-blocker__inner {
+                        width: min(100%, 340px);
+                        margin: 0 auto;
+                        text-align: center;
+                    }
+
+                    .mobile-only-blocker__icon {
+                        width: min(48vw, 180px);
+                        margin: 0 auto 44px;
+                    }
+
+                    .mobile-only-blocker__icon svg {
+                        display: block;
+                        width: 100%;
+                        height: auto;
+                    }
+
+                    .mobile-only-blocker__text {
+                        color: #2f3540;
+                        font-size: clamp(22px, 6vw, 34px);
+                        line-height: 1.24;
+                        letter-spacing: -0.02em;
+                    }
+
+                    .mobile-only-blocker__text strong {
+                        font-weight: 800;
+                    }
+
+                    @media (max-width: 768px) {
+                        html,
+                        body {
+                            min-height: 100%;
+                        }
+
+                        body {
+                            height: auto;
+                            min-height: 100vh;
+                            overflow: auto;
+                            background: #efefef;
+                        }
+
+                        #app,
+                        #introModal,
+                        #linnea-status {
+                            display: none !important;
+                        }
+
+                        .mobile-only-blocker {
+                            display: flex;
+                            min-height: 100vh;
+                            align-items: center;
+                            justify-content: center;
+                            padding: 48px 28px 64px;
+                            background: #efefef;
+                        }
+                        @media (max-width: 768px) {
+                            .mobile-only-blocker__back {
+                                display: inline-flex;
+                                align-items: center;
+                                justify-content: center;
+                                margin-top: 28px;
+                                min-width: 220px;
+                                text-decoration: none !important;
+                                background: #111 !important;
+                                color: #fff !important;
+                                border: 1px solid rgba(17, 17, 17, 0.9) !important;
+                                -webkit-text-fill-color: #fff;
+                                box-shadow: none !important;
+                            }
+
+                            .mobile-only-blocker__back:hover,
+                            .mobile-only-blocker__back:focus,
+                            .mobile-only-blocker__back:active,
+                            .mobile-only-blocker__back:visited {
+                                background: #111 !important;
+                                color: #fff !important;
+                                text-decoration: none !important;
+                                -webkit-text-fill-color: #fff;
+                            }
+                        }
+                    }
+                </style>
+
+                <div class="wc-controls" id="wc-controls" style="display: none">
+                    <!-- Campi montanti -->
+                    <div class="wc-field">
+                        <label>Larghezza parete (cm)</label>
+                        <input id="wc-room-w" type="number" min="60" step="1" value="360">
+                    </div>
+                    <div class="wc-field">
+                        <label>Altezza parete (cm)</label>
+                        <input id="wc-room-h" type="number" min="100" step="1" value="270">
+                    </div>
+                    <div class="wc-field" style="display: none">
+                        <label>Scala (px per cm)</label>
+                        <input id="wc-scale" type="number" min="0.5" step="0.5" value="2">
+                    </div>
+                    <div class="wc-field">
+                        <label>Seleziona montante (altezza cm)</label>
+                        <select id="wc-pick">
+                            <option value="">— scegli —</option>
+                            <option value="192">192</option>
+                            <option value="96">96</option>
+                            <option value="48">48</option>
+                        </select>
+                    </div>
+                    <div class="wc-field">
+                        <label> </label>
+                        <button id="wc-reset" class="wc-btn">Azzera parete</button>
+                    </div>
+                    <div class="wc-field">
+                        <span class="wc-pill" id="wc-status">Nessun montante selezionato</span>
+                    </div>
+
+                    <!-- Pulsante fine posizionamento -->
+                    <div class="wc-field" style="grid-column: 1/-1">
+                        <button id="wc-finish-posts" class="wc-btn secondary" style="width: 100%">
+                            Termina posizionamento montanti
+                        </button>
+                    </div>
+
+                    <!-- Palette moduli -->
+                    <div id="wc-mod-controls" class="wc-mod-controls">
+                        <div class="wc-mod-row">
+                            <div class="wc-field">
+                                <label>Seleziona modulo</label>
+                                <select id="wc-mod-pick">
+                                    <option value="">— scegli —</option>
+                                    <option value="60x2">Modulo 60 cm — 2 fori</option>
+                                    <option value="60x3">Modulo 60 cm — 3 fori</option>
+                                    <option value="60x4">Modulo 60 cm — 4 fori</option>
+                                    <option value="60x5">Modulo 60 cm — 5 fori</option>
+                                    <option value="90x2">Modulo 90 cm — 2 fori</option>
+                                    <option value="90x4">Modulo 90 cm — 4 fori</option>
+                                </select>
+                            </div>
+                            <div class="wc-field">
+                                <label> </label>
+                                <button id="wc-mod-reset" class="wc-btn">Rimuovi tutti i moduli</button>
+                            </div>
+                            <div class="wc-field">
+                                <span class="wc-pill" id="wc-mod-status">Nessun modulo selezionato</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="wc-legend">
+                    <span class="wc-badge" style="background: #22c55e"></span> posizione valida
+                    <span class="wc-badge" style="background: #df6159"></span> posizione NON valida
+                    <!--
+		    <span class="wc-badge" style="background:#3b82f6"></span> elemento evidenziato
+		    <span class="wc-tip">Moduli tra coppie a 60/90 cm. Allineamento fori con quote diverse. Occupazione per-coppia (A–B vs B–C indipendenti). Tasto destro annulla inserimento.</span>
+		    -->
+                </div>
+
+                <div id="wc-canvas" class="wc-canvas-wrap">
+                    <svg id="wc-svg" width="100%" height="620" viewbox="0 0 954 620" preserveaspectratio="xMidYMid meet" style="display: block; background: transparent"></svg>
+                    <div id="wc-topbar" class="wc-topbar"></div>
+                </div>
+
+                <div id="wc-modal" class="wc-modal-backdrop" aria-hidden="true">
+                    <div class="wc-modal" role="dialog" aria-modal="true">
+                        <h3>Eliminare l’elemento selezionato?</h3>
+                        <div class="wc-note">L’operazione non è reversibile.</div>
+                        <div class="row">
+                            <button data-act="cancel">Annulla</button>
+                            <button class="danger" data-act="confirm">Elimina</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <!-- SIDEBAR DESTRA -->
+        <aside class="sidebar" id="sidebar">
+            <header class="sidebar-header">
+                <h4>Seleziona</h4>
+            </header>
+
+            <section class="sidebar-body">
+                <div class="accordion">
+                    <section class="accordion-item" data-category="montanti">
+                        <button class="accordion-header" type="button">
+                            <span>Montanti</span>
+                            <span class="chevron">▾</span>
+                        </button>
+                        <div class="accordion-content">
+                            <div class="accordion-inner"></div>
+                        </div>
+                    </section>
+
+                    <section class="accordion-item disabled" data-category="ripiani">
+                        <button class="accordion-header" type="button">
+                            <span>Ripiani</span>
+                            <span class="chevron">▾</span>
+                        </button>
+                        <div class="accordion-content">
+                            <div class="accordion-inner"></div>
+                        </div>
+                    </section>
+
+                    <section class="accordion-item disabled" data-category="contenitori">
+                        <button class="accordion-header" type="button">
+                            <span>Contenitori</span>
+                            <span class="chevron">▾</span>
+                        </button>
+                        <div class="accordion-content">
+                            <div class="accordion-inner"></div>
+                        </div>
+                    </section>
+                </div>
+            </section>
+
+            <footer class="sidebar-footer">
+                <button id="reset-montanti" class="btn btn-secondary" type="button">Cancella tutto</button>
+                <button id="termina-montanti" class="btn btn-primary" type="button">Prosegui con l'allestimento</button>
+                <button id="reset-moduli" class="btn btn-secondary" type="button" style="display: none">
+                    Cancella tutto
+                </button>
+                <button id="aggiungi-al-carrello" class="btn btn-primary" type="button" style="display: none">
+                    Aggiungi al carrello
+                </button>
+            </footer>
+        </aside>
+
+        <!-- TOGGLE CIRCOLETTO -->
+        <button id="toggleSidebar" class="sidebar-toggle" type="button" aria-label="Nascondi pannello destro">»</button>
+    </div>
+
+    <script src="catalogo-linnea-3d.js"></script><script src="linnea-step-renderer.js"></script><script src="linnea-webgl.js"></script><script src="linnea-assembly-3d.js"></script>
+<style>
+.main-area{position:relative;display:flex;flex-direction:column;padding:0;overflow:hidden;min-width:0;background:#e9e5dd}
+#main-info,#main-info-2nd{position:relative;flex-shrink:0;padding:12px 20px 0;margin:0;font-size:14px;line-height:1.45;color:#30352f}
+#main-info-2nd{padding:4px 20px 10px}
+#wall-configurator{position:relative!important;flex:1;min-height:0;max-width:none!important;width:100%!important;height:auto!important;margin:0!important;padding:0!important}
+#wc-canvas{position:absolute;inset:0;width:100%;height:100%}
+#wc-svg{display:block;width:100%;height:100%;touch-action:none;cursor:grab;user-select:none}
+.main-area>h1,.main-area>h2,.wc-tip{display:none!important}
+.main-area>h3{display:block;flex-shrink:0;margin:0;padding:16px 20px 0;font-size:20px;line-height:1.3;color:#20251f}
+.wc-legend{position:absolute;top:8px;left:20px;z-index:2;margin:0;padding:7px 10px;border-radius:6px;background:rgba(255,255,255,.88);pointer-events:none;gap:8px;color:#30352f}
+.sidebar{flex-shrink:0}.object-card{cursor:pointer}
+</style><link rel="stylesheet" href="linnea-mobile.css">
+
+    <script>
+        (() => {
+            const validMontante = [];
+            const validRipiano = [];
+            const validContenitore = [];
+            let room = { w: 320, h: 260 };
+
+            const introModal = document.getElementById("introModal");
+            const startBtn = document.getElementById("startBtn");
+            const wallWidth = document.getElementById("wallWidth");
+            const wallHeight = document.getElementById("wallHeight");
+            const shelfColor = document.getElementById("shelfColor");
+            const formError = document.getElementById("formError");
+
+            const shelfColors = [];
+
+            function lockIntroScroll(lock) {
+                document.documentElement.style.overflow = lock ? "hidden" : "";
+                document.body.style.overflow = lock ? "hidden" : "";
+            }
+
+            function showIntroError(msg) {
+                formError.textContent = msg;
+                formError.style.display = "block";
+            }
+
+            function clearIntroError() {
+                formError.textContent = "";
+                formError.style.display = "none";
+            }
+
+            function closeIntroModal() {
+                introModal.classList.add("hiro-hidden");
+                lockIntroScroll(false);
+            }
+
+            function openIntroModal() {
+                introModal.classList.remove("hiro-hidden");
+                lockIntroScroll(true);
+            }
+
+            const shelfColorSelect = document.getElementById("shelfColor");
+
+            function populateShelfColors() {
+                shelfColors.forEach((color) => {
+                    const option = document.createElement("option");
+
+                    option.value = color;
+                    option.textContent = color;
+
+                    shelfColorSelect.appendChild(option);
+                });
+            }
+
+            /*
+                // Apri all'avvio
+                window.addEventListener("load", () => {
+                  openIntroModal();
+                  wallWidth.focus();
+                });
+                */
+
+            startBtn.addEventListener("click", () => {
+                clearIntroError();
+
+                const widthVal = Number(String(wallWidth.value).replace(",", "."));
+                const heightVal = Number(String(wallHeight.value).replace(",", "."));
+                const colorVal = shelfColor.value;
+
+                if (!wallWidth.value || !wallHeight.value) {
+                    showIntroError("Inserisci sia la larghezza che l’altezza della parete.");
+                    return;
+                }
+                if (!Number.isFinite(widthVal) || widthVal <= 0 || !Number.isFinite(heightVal) || heightVal <= 0) {
+                    showIntroError("Le dimensioni devono essere numeri validi maggiori di 0.");
+                    return;
+                }
+                if (!colorVal) {
+                    showIntroError("Seleziona un colore della scaffalatura.");
+                    return;
+                }
+
+                const [colorName, colorCode] = colorVal.split("|");
+
+                room.w = widthVal;
+                room.h = heightVal;
+
+                validMontante.forEach((p) => {
+                    if (p.colore.toLowerCase() === colorName.toLowerCase()) dataCatalogo["montanti"].push(p);
+                });
+
+                validRipiano.forEach((p) => {
+                    if (p.colore.toLowerCase() === colorName.toLowerCase()) dataCatalogo["ripiani"].push(p);
+                });
+
+                validContenitore.forEach((p) => {
+                    if (p.colore.toLowerCase() === colorName.toLowerCase()) dataCatalogo["contenitori"].push(p);
+                });
+
+                console.log("JSON " + JSON.stringify(dataCatalogo));
+
+                popolaAccordion();
+
+                closeIntroModal();
+
+                drawAll();
+            });
+
+            [wallWidth, wallHeight, shelfColor].forEach((el) => {
+                el.addEventListener("input", clearIntroError);
+                el.addEventListener("change", clearIntroError);
+            });
+
+            // (Opzionale) impedisci ESC per forzare la compilazione
+            document.addEventListener("keydown", (e) => {
+                if (e.key === "Escape" && !introModal.classList.contains("hiro-hidden")) {
+                    e.preventDefault();
+                }
+            });
+
+            async function addToCart() { alert('Demo: nessun ordine inviato.'); }
+
+
+            // ====== Parametri ======
+            const STOREFRONT_ACCESS_TOKEN = ""; // <- SOSTITUISCI
+            const API_VERSION = "2025-10";
+            const GRAPHQL_ENDPOINT = `${window.location.origin}/api/${API_VERSION}/graphql.json`;
+
+            const q = (sel, root = document) => root.querySelector(sel);
+
+            // Parsing "key=value#key=value..."
+            function parseLinneaConfig(value) {
+                const out = {};
+                if (typeof value !== "string" || !value.trim()) return out;
+                value.split("#").forEach((pair) => {
+                    const [rawK, ...rest] = pair.split("=");
+                    if (!rawK) return;
+                    const k = rawK.trim().toLowerCase();
+                    const v = rest.join("=").trim(); // preserva '=' nei valori se presenti
+                    if (k) out[k] = v;
+                });
+                return out;
+            }
+
+            // GraphQL fetch
+            async function gqlFetch() { throw new Error("Catalogo demo offline"); }
+
+            // Carica tutti i prodotti che matchano "LINNEA" nel titolo (fino a 250; aumenta se serve)
+            const PRODUCTS_QUERY = `
+	        query LinneaProducts($query: String!, $cursor: String) {
+	          products(first: 100, after: $cursor, query: $query) {
+	            pageInfo { hasNextPage }
+	            edges {
+	              cursor
+	              node {
+	                id
+	                title
+	                handle
+	                onlineStoreUrl
+	                featuredImage { url altText }
+	                metafield(namespace: "custom", key: "linnea_configurator") { value }
+
+	                variants(first: 100) {
+	                  edges {
+	                    node {
+	                      id
+	                      title
+	                      sku
+	                      availableForSale
+	                    }
+	                  }
+	                }
+	              }
+	            }
+	          }
+	        }
+	      `;
+
+            async function fetchAllLinneaProducts() {
+                document.body.classList.add('local-catalog-mode');
+                if (!window.LINNEA_CATALOGO?.products) throw new Error('Catalogo locale non disponibile');
+                return window.LINNEA_CATALOGO.products;
+            }
+
+            const $status = q("#linnea-status");
+            const $app = q("#app");
+
+            function renderStatus(msg) {
+                $status.textContent = msg || "";
+            }
+
+            async function init() {
+                try {
+                    //renderStatus('Caricamento prodotti LINNEA…');
+                    const all = await fetchAllLinneaProducts();
+
+                    // Filtro: metafield presente, tipo == MONTANTE
+                    const valid = [];
+
+                    const colors = new Set();
+
+                    all.forEach((p) => {
+                        const raw = p.metafield?.value;
+                        if (!raw) return; // scarta se nullo
+
+                        const cfg = parseLinneaConfig(raw);
+                        const tipo = (cfg.tipo || "").toString().trim().toUpperCase();
+                        const larghezza = cfg.larghezza || 0;
+                        const altezza = cfg.altezza || 0;
+                        const profondita = cfg.profondita || 0;
+                        const colore = (cfg.colore || "").toString().trim().toUpperCase();
+                        const fori = cfg.fori || 0;
+                        const image = cfg.image || null;
+
+                        const productId = p?.id?.split("/").pop();
+
+                        if (tipo === "MONTANTE") {
+                            const variant = p.variants?.edges?.[0]?.node;
+                            const variantId = variant?.id?.split("/").pop();
+
+                            valid.push(p);
+
+                            if (p.featuredImage?.url) {
+                                const montante = {
+                                    productId: productId,
+                                    variantId: variantId,
+                                    titolo: p.title,
+                                    tipo,
+                                    altezza,
+                                    colore,
+                                    fori,
+                                    image,
+                                    preview: p.featuredImage.url,
+                                };
+                                validMontante.push(montante);
+                            } else {
+                                const montante = {
+                                    productId: productId,
+                                    variantId: variantId,
+                                    titolo: p.title,
+                                    tipo,
+                                    altezza,
+                                    colore,
+                                    fori,
+                                    image,
+                                    preview: null,
+                                };
+                                validMontante.push(montante);
+                            }
+
+                            const color = (cfg.colore ?? "").toString().trim();
+                            if (color) colors.add(color);
+                        } else if (tipo === "MENSOLA") {
+                            if (p.variants?.edges?.length > 1) {
+                                for (let i = 0; i < p.variants?.edges?.length; i++) {
+                                    //console.log("id " + p.variants?.edges?.[i]?.node?.id + " title " + p.variants?.edges?.[i]?.node?.title + " p.title " + p.title);
+
+                                    const variantId = p.variants?.edges?.[i]?.node?.id?.split("/").pop();
+                                    const variantTitle = p.variants?.edges?.[i]?.node?.title?.split("/").pop();
+                                    const title = p.title + variantTitle;
+
+                                    valid.push(p);
+
+                                    if (p.featuredImage?.url) {
+                                        const montante = {
+                                            productId: productId,
+                                            variantId: variantId,
+                                            titolo: title,
+                                            tipo,
+                                            larghezza,
+                                            profondita,
+                                            colore,
+                                            fori,
+                                            image,
+                                            preview: p.featuredImage.url,
+                                        };
+                                        validRipiano.push(montante);
+                                    } else {
+                                        const montante = {
+                                            productId: productId,
+                                            variantId: variantId,
+                                            titolo: title,
+                                            tipo,
+                                            larghezza,
+                                            profondita,
+                                            colore,
+                                            fori,
+                                            image,
+                                            preview: null,
+                                        };
+                                        validRipiano.push(montante);
+                                    }
+
+                                    const color = (cfg.colore ?? "").toString().trim();
+                                    if (color) colors.add(color);
+                                }
+                            } else {
+                                const variant = p.variants?.edges?.[0]?.node;
+                                const variantId = variant?.id?.split("/").pop();
+
+                                valid.push(p);
+
+                                if (p.featuredImage?.url) {
+                                    const montante = {
+                                        productId: productId,
+                                        variantId: variantId,
+                                        titolo: p.title,
+                                        tipo,
+                                        larghezza,
+                                        profondita,
+                                        colore,
+                                        fori,
+                                        image,
+                                        preview: p.featuredImage.url,
+                                    };
+                                    validRipiano.push(montante);
+                                } else {
+                                    const montante = {
+                                        productId: productId,
+                                        variantId: variantId,
+                                        titolo: p.title,
+                                        tipo,
+                                        larghezza,
+                                        profondita,
+                                        colore,
+                                        fori,
+                                        image,
+                                        preview: null,
+                                    };
+                                    validRipiano.push(montante);
+                                }
+
+                                const color = (cfg.colore ?? "").toString().trim();
+                                if (color) colors.add(color);
+                            }
+                        } else if (tipo === "CONTENITORE") {
+                            if (p.variants?.edges?.length > 1) {
+                                for (let i = 0; i < p.variants?.edges?.length; i++) {
+                                    //console.log("id " + p.variants?.edges?.[i]?.node?.id + " title " + p.variants?.edges?.[i]?.node?.title + " p.title " + p.title);
+
+                                    const variantId = p.variants?.edges?.[i]?.node?.id?.split("/").pop();
+                                    const variantTitle = p.variants?.edges?.[i]?.node?.title?.split("/").pop();
+                                    const title = p.title + variantTitle;
+
+                                    valid.push(p);
+
+                                    if (p.featuredImage?.url) {
+                                        const montante = {
+                                            productId: productId,
+                                            variantId: variantId,
+                                            titolo: title,
+                                            tipo,
+                                            larghezza,
+                                            profondita,
+                                            colore,
+                                            fori,
+                                            image,
+                                            preview: p.featuredImage.url,
+                                        };
+                                        validContenitore.push(montante);
+                                    } else {
+                                        const montante = {
+                                            productId: productId,
+                                            variantId: variantId,
+                                            titolo: title,
+                                            tipo,
+                                            larghezza,
+                                            profondita,
+                                            colore,
+                                            fori,
+                                            image,
+                                            preview: null,
+                                        };
+                                        validContenitore.push(montante);
+                                    }
+
+                                    const color = (cfg.colore ?? "").toString().trim();
+                                    if (color) colors.add(color);
+                                }
+                            } else {
+                                const variant = p.variants?.edges?.[0]?.node;
+                                const variantId = variant?.id?.split("/").pop();
+
+                                valid.push(p);
+
+                                if (p.featuredImage?.url) {
+                                    const montante = {
+                                        productId: productId,
+                                        variantId: variantId,
+                                        titolo: p.title,
+                                        tipo,
+                                        larghezza,
+                                        profondita,
+                                        colore,
+                                        fori,
+                                        image,
+                                        preview: p.featuredImage.url,
+                                    };
+                                    validContenitore.push(montante);
+                                } else {
+                                    const montante = {
+                                        productId: productId,
+                                        variantId: variantId,
+                                        titolo: p.title,
+                                        tipo,
+                                        larghezza,
+                                        profondita,
+                                        colore,
+                                        fori,
+                                        image,
+                                        preview: null,
+                                    };
+                                    validContenitore.push(montante);
+                                }
+
+                                const color = (cfg.colore ?? "").toString().trim();
+                                if (color) colors.add(color);
+                            }
+                        }
+                    });
+
+                    if (valid.length === 0) {
+                        $status.style.display = "inline-block";
+                        $app.style.display = "none";
+
+                        renderStatus("Errore: nessun articolo disponibile.");
+                    } else {
+                        if (validMontante.length === 0) {
+                            $status.style.display = "inline-block";
+                            $app.style.display = "none";
+
+                            renderStatus("Errore: nessun montante disponibile.");
+                        } else {
+                            $status.style.display = "none";
+                            //$app.style.display = 'flex';
+
+                            Array.from(colors)
+                                .sort((a, b) => a.localeCompare(b))
+                                .forEach((v) => {
+                                    shelfColors.push(v);
+                                });
+
+                            populateShelfColors();
+
+                            openIntroModal();
+                            wallWidth.focus();
+                        }
+                    }
+                } catch (err) {
+                    console.error(err);
+                    renderStatus(
+                        "Errore durante il caricamento. Controlla il token Storefront e i permessi del metafield. " +
+                            err
+                    );
+                }
+            }
+
+            const isMobileDevice = window.matchMedia("(max-width: 768px) and (pointer: coarse)").matches;
+
+            if (isMobileDevice && !window.LINNEA_CONFIG.mobileEnabled) {
+                closeIntroModal();
+                return;
+            }
+
+            init();
+
+            // ====== Parametri ======
+            const GHOST_OFFSET_CM = { x: -2.5, y: 0 };
+            const POST_WIDTH_CM = 5;
+            const GRID_Y_STEP_CM = 48;
+            const GRID_X_STEPS_CM = [60, 90];
+            const SNAP_TOL_CM = 0.25;
+
+            const MAGNET_ENABLED = true;
+            const MAGNET_RADIUS_CM = 40;
+            const MAX_CANDIDATES_PER_LEFT = 8;
+
+            const ALIGN_TOL_CM = 0.6;
+
+            const DEL_BTN_RADIUS_CM = 3;
+            const DEL_BTN_MARGIN_CM = 1;
+
+            const SLOT_W_CM = 0.6; // larghezza singola asola
+            const SLOT_H_CM = 2.5; // altezza singola asola
+            const SLOT_RX_CM = 0.2; // raggio arrotondamento
+            const SLOT_GAP_CM = 0.6; // distanza orizzontale tra le due asole
+
+            // *** Scena isometrica ***
+            const ISO_MARGIN_CM = 30; // margine attorno alla parete
+            const ISO_DEPTH_CM = 60; // lunghezza raggi isometrici
+            const ISO_ANGLE_DEG = 30;
+            const ISO_COS = Math.cos((ISO_ANGLE_DEG * Math.PI) / 180);
+            const ISO_SIN = Math.sin((ISO_ANGLE_DEG * Math.PI) / 180);
+            const ISO_DX = ISO_DEPTH_CM * ISO_COS;
+            const ISO_DY = ISO_DEPTH_CM * ISO_SIN;
+
+            //Ombre isometriche (opacità leggere)
+            const SHADE_OPACITY = { ceil: 0.12, floor: 0.1, left: 0.14, right: 0.08 };
+            const SHADE_COLOR = "#0b1020"; // colore base dell’ombra (blu notte molto scuro)
+
+            // ====== Stato ======
+            const $ = (sel, el = document) => el.querySelector(sel);
+            const svgNS = "http://www.w3.org/2000/svg";
+            const els = {
+                controls: $("#wc-controls"),
+                modControls: $("#wc-mod-controls"),
+                mainInfo: $("#main-info"),
+                mainInfo2nd: $("#main-info-2nd"),
+                finishPosts: $("#wc-finish-posts"),
+                resetMontanti: $("#reset-montanti"),
+                terminaMontanti: $("#termina-montanti"),
+                resetModuli: $("#reset-moduli"),
+                aggiungiAlCarrello: $("#aggiungi-al-carrello"),
+                roomW: $("#wc-room-w"),
+                roomH: $("#wc-room-h"),
+                scale: $("#wc-scale"),
+                pick: $("#wc-pick"),
+                status: $("#wc-status"),
+                svg: $("#wc-svg"),
+                reset: $("#wc-reset"),
+                topbar: $("#wc-topbar"),
+                modal: $("#wc-modal"),
+                modPick: $("#wc-mod-pick"),
+                modStatus: $("#wc-mod-status"),
+                modReset: $("#wc-mod-reset"),
+            };
+
+            //let room = { w: +els.roomW.value, h: +els.roomH.value };
+            let scale = +els.scale.value;
+            let mode = "posts"; // "posts" | "modules"
+
+            // Montanti
+            let posts = []; // {id,x,y,h,holes,pitch,occByNeighbor:{neighborId:boolean[]}}
+            let placing = null; // {h}
+            let hoverId = null;
+
+            // Moduli
+            let modules = []; // {id,leftId,rightId,width,holes,startL,startR,x,y,w,h}
+            let placingModule = null; // {width,holes}
+            let hoverModuleId = null;
+
+            let pendingDelete = { kind: null, id: null };
+
+            const cm2px = (v) => v * scale;
+            const px2cm = (v) => v / scale;
+            const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+            const dist2 = (a, b, c, d) => (a - c) * (a - c) + (b - d) * (b - d);
+            const isMultipleOf = (value, base, tol = SNAP_TOL_CM) =>
+                Math.abs(value / base - Math.round(value / base)) <= tol / base;
+            const isMultipleOfEither = (value, bases) => bases.some((b) => isMultipleOf(value, b));
+            const rectsOverlap = (a, b) =>
+                !(a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y);
+            const rightmostX = () => (posts.length ? Math.max(...posts.map((p) => p.x)) : null);
+
+            const holesForHeight = (h) =>
+                h === 192 ? 24 : h === 96 ? 12 : h === 48 ? 6 : Math.max(1, Math.round(h / 8));
+            const pitchForPost = (h) => h / holesForHeight(h);
+
+            function computeRightmostId() {
+                if (posts.length === 0) return null;
+                const maxX = Math.max(...posts.map((p) => p.x));
+                const cands = posts.filter((p) => p.x === maxX);
+                return cands[cands.length - 1].id;
+            }
+
+            function initPostMeta(post) {
+                post.holes = holesForHeight(post.h);
+                post.pitch = pitchForPost(post.h);
+                post.occByNeighbor = {};
+            }
+
+            // ====== Validazione montanti ======
+            function positionIsValidPost(x, y, h) {
+                if (x < 0 || x + POST_WIDTH_CM > room.w) return false;
+                if (y < 0 || y + h > room.h) return false;
+                if (posts.length === 0) return true;
+
+                const sameX = posts.filter((p) => Math.abs(p.x - x) <= SNAP_TOL_CM);
+                if (sameX.length) {
+                    const aligned = sameX.some((p) => isMultipleOf(y - p.y, GRID_Y_STEP_CM));
+                    if (!aligned) return false;
+                    const cand = { x, y, w: POST_WIDTH_CM, h };
+                    if (posts.some((p) => rectsOverlap(cand, { x: p.x, y: p.y, w: POST_WIDTH_CM, h: p.h })))
+                        return false;
+                    return true;
+                }
+
+                const rX = rightmostX();
+                if (x < rX) return false;
+                const dx = x - rX;
+                if (dx <= 0) return false;
+                if (!isMultipleOfEither(dx, GRID_X_STEPS_CM) || dx > 90) return false;
+
+                const anchors = posts.filter((p) => Math.abs(p.x - rX) <= SNAP_TOL_CM);
+                const dyValid = anchors.some((p) => isMultipleOf(y - p.y, GRID_Y_STEP_CM));
+                if (!dyValid) return false;
+
+                const cand = { x, y, w: POST_WIDTH_CM, h };
+                if (posts.some((p) => rectsOverlap(cand, { x: p.x, y: p.y, w: POST_WIDTH_CM, h: p.h }))) return false;
+                return true;
+            }
+
+            // ====== Magnetismo montanti ======
+            function generatePostCandidates(xd, yd, h) {
+                const cands = [];
+                if (posts.length === 0) {
+                    const x = clamp(Math.round(xd), 0, room.w - POST_WIDTH_CM);
+                    const y = clamp(Math.round(yd), 0, room.h - h);
+                    cands.push({ x, y, score: 0 });
+                    return cands;
+                }
+                const rX = rightmostX();
+
+                // stacking
+                posts.forEach((p) => {
+                    const x = p.x;
+                    const baseK = Math.round((yd - p.y) / GRID_Y_STEP_CM);
+                    for (let dk = -4; dk <= 4; dk++) {
+                        const y = p.y + (baseK + dk) * GRID_Y_STEP_CM;
+                        if (y < 0 || y + h > room.h) continue;
+                        const cand = { x, y, w: POST_WIDTH_CM, h };
+                        if (
+                            !posts.some((pp) =>
+                                rectsOverlap(cand, {
+                                    x: pp.x,
+                                    y: pp.y,
+                                    w: POST_WIDTH_CM,
+                                    h: pp.h,
+                                })
+                            )
+                        ) {
+                            cands.push({ x, y, score: dist2(xd, yd, x, y) });
+                        }
+                    }
+                });
+
+                // a destra del più a destra
+                const anchors = posts.filter((p) => Math.abs(p.x - rX) <= SNAP_TOL_CM);
+                GRID_X_STEPS_CM.forEach((step) => {
+                    const n0 = Math.max(1, Math.round((xd - rX) / step));
+                    for (let dn = -MAX_CANDIDATES_PER_LEFT; dn <= MAX_CANDIDATES_PER_LEFT; dn++) {
+                        const n = n0 + dn;
+                        if (n < 1) continue;
+                        const x = rX + n * step;
+                        if (x + POST_WIDTH_CM > room.w) continue;
+                        anchors.forEach((p) => {
+                            const m0 = Math.round((yd - p.y) / GRID_Y_STEP_CM);
+                            for (let dm = -4; dm <= 4; dm++) {
+                                const y = p.y + (m0 + dm) * GRID_Y_STEP_CM;
+                                if (y < 0 || y + h > room.h) continue;
+                                const cand = { x, y, w: POST_WIDTH_CM, h };
+                                if (
+                                    !posts.some((pp) =>
+                                        rectsOverlap(cand, {
+                                            x: pp.x,
+                                            y: pp.y,
+                                            w: POST_WIDTH_CM,
+                                            h: pp.h,
+                                        })
+                                    )
+                                ) {
+                                    cands.push({ x, y, score: dist2(xd, yd, x, y) });
+                                }
+                            }
+                        });
+                    }
+                });
+                return cands;
+            }
+
+            const pickBestCandidate = (cands) =>
+                cands.length && MAGNET_ENABLED
+                    ? (cands.sort((a, b) => a.score - b.score),
+                      Math.sqrt(cands[0].score) <= MAGNET_RADIUS_CM ? { x: cands[0].x, y: cands[0].y } : null)
+                    : null;
+
+            // ====== Coppie montanti 60/90 ======
+            function findPairsForWidth(widthCm) {
+                const pairs = [];
+                for (let i = 0; i < posts.length; i++) {
+                    for (let j = 0; j < posts.length; j++) {
+                        if (posts[j].x <= posts[i].x) continue;
+                        const dx = posts[j].x - posts[i].x;
+                        if (Math.abs(dx - widthCm) <= SNAP_TOL_CM) {
+                            pairs.push([posts[i], posts[j]]);
+                        }
+                    }
+                }
+                return pairs;
+            }
+
+            // ====== Occupazione fori per-coppia ======
+            function ensurePairOcc(A, B) {
+                if (!A.occByNeighbor) A.occByNeighbor = {};
+                if (!B.occByNeighbor) B.occByNeighbor = {};
+                if (!A.occByNeighbor[B.id]) A.occByNeighbor[B.id] = new Array(A.holes).fill(false);
+                if (!B.occByNeighbor[A.id]) B.occByNeighbor[A.id] = new Array(B.holes).fill(false);
+                return [A.occByNeighbor[B.id], B.occByNeighbor[A.id]];
+            }
+            function rangeFree(occ, start, len) {
+                if (start < 0 || start + len > occ.length) return false;
+                for (let k = 0; k < len; k++) if (occ[start + k]) return false;
+                return true;
+            }
+            function occupyRange(occ, start, len, val) {
+                for (let k = 0; k < len; k++) occ[start + k] = !!val;
+            }
+
+            // ====== Allineamento fori ======
+            function moduleAlignmentOK(L, R, startL, startR, holes) {
+                const baseYL = L.y + startL * L.pitch;
+                const baseYR = R.y + startR * R.pitch;
+                const hL = holes * L.pitch;
+                const hR = holes * R.pitch;
+                const topYL = baseYL + hL;
+                const topYR = baseYR + hR;
+                return (
+                    Math.abs(baseYL - baseYR) <= ALIGN_TOL_CM &&
+                    Math.abs(hL - hR) <= ALIGN_TOL_CM &&
+                    Math.abs(topYL - topYR) <= ALIGN_TOL_CM
+                );
+            }
+
+            function positionIsValidModule(L, R, startL, startR, holes) {
+                const [occL, occR] = ensurePairOcc(L, R);
+                if (!rangeFree(occL, startL, holes)) return false;
+                if (!rangeFree(occR, startR, holes)) return false;
+                if (!moduleAlignmentOK(L, R, startL, startR, holes)) return false;
+                return true;
+            }
+
+            function moduleGeom(L, R, startL, startR, holes) {
+                const baseYL = L.y + startL * L.pitch;
+                const baseYR = R.y + startR * R.pitch;
+                const hL = holes * L.pitch;
+                const hR = holes * R.pitch;
+
+                const y = (baseYL + baseYR) / 2;
+                const h = (hL + hR) / 2;
+
+                // nuovo disegno: il modulo copre metà montante a sinistra e a destra
+                const x = L.x + POST_WIDTH_CM / 2; // L.x + 2.5 cm
+                const w = R.x - L.x; // fino a R.x + 2.5 cm (larghezza = distanza tra i bordi sinistri)
+
+                return { x, y, w, h };
+            }
+
+            // ====== Snap moduli ======
+            function generateModuleCandidates(mx, my, widthCm, holes) {
+                const pairs = findPairsForWidth(widthCm);
+                const cands = [];
+                pairs.forEach(([L, R]) => {
+                    const idxL0 = Math.round((my - L.y) / L.pitch);
+                    const idxR0 = Math.round((my - R.y) / R.pitch);
+                    for (let dL = -6; dL <= 6; dL++) {
+                        for (let dR = -6; dR <= 6; dR++) {
+                            const sL = idxL0 + dL;
+                            const sR = idxR0 + dR;
+                            if (!positionIsValidModule(L, R, sL, sR, holes)) continue;
+                            const g = moduleGeom(L, R, sL, sR, holes);
+                            const score = dist2(mx, my, g.x, g.y);
+                            cands.push({ L, R, startL: sL, startR: sR, geom: g, score });
+                        }
+                    }
+                });
+                return cands;
+            }
+
+            function getAnyOccupancyArray(post) {
+                // OR logico di tutte le occupazioni per-coppia (A–B, A–C, …)
+                const occ = new Array(post.holes).fill(false);
+                if (post.occByNeighbor) {
+                    for (const nb in post.occByNeighbor) {
+                        const arr = post.occByNeighbor[nb] || [];
+                        for (let i = 0; i < arr.length; i++) if (arr[i]) occ[i] = true;
+                    }
+                }
+                return occ;
+            }
+
+            // ====== Disegno ======
+            function drawIsoGuides() {
+                // angoli parete frontale (in cm nel sistema con margine)
+                const off = ISO_MARGIN_CM;
+                const W = room.w,
+                    H = room.h;
+                const TL = { x: off, y: off };
+                const TR = { x: off + W, y: off };
+                const BL = { x: off, y: off + H };
+                const BR = { x: off + W, y: off + H };
+
+                // punti esterni per i raggi isometrici
+                const ceilL = { x: TL.x - ISO_DX, y: TL.y - ISO_DY };
+                const ceilR = { x: TR.x + ISO_DX, y: TR.y - ISO_DY };
+                const floorL = { x: BL.x - ISO_DX, y: BL.y + ISO_DY };
+                const floorR = { x: BR.x + ISO_DX, y: BR.y + ISO_DY };
+
+                // --- helper ---
+                const poly = (pts, fill) => {
+                    const p = document.createElementNS(svgNS, "polygon");
+                    p.setAttribute("points", pts.map((pt) => `${cm2px(pt.x)},${cm2px(pt.y)}`).join(" "));
+                    p.setAttribute("fill", fill);
+                    p.setAttribute("stroke", "none");
+                    p.setAttribute("pointer-events", "none");
+                    return p;
+                };
+                const makeLine = (a, b, color = "#e2e8f0") => {
+                    const l = document.createElementNS(svgNS, "line");
+                    l.setAttribute("x1", cm2px(a.x));
+                    l.setAttribute("y1", cm2px(a.y));
+                    l.setAttribute("x2", cm2px(b.x));
+                    l.setAttribute("y2", cm2px(b.y));
+                    l.setAttribute("stroke", color);
+                    l.setAttribute("stroke-width", 1.5);
+                    l.setAttribute("stroke-linecap", "round");
+                    l.setAttribute("pointer-events", "none");
+                    return l;
+                };
+                const makeGrad = (id, x1, y1, x2, y2, stops) => {
+                    const g = document.createElementNS(svgNS, "linearGradient");
+                    g.setAttribute("id", id);
+                    g.setAttribute("gradientUnits", "userSpaceOnUse");
+                    g.setAttribute("x1", cm2px(x1));
+                    g.setAttribute("y1", cm2px(y1));
+                    g.setAttribute("x2", cm2px(x2));
+                    g.setAttribute("y2", cm2px(y2));
+                    stops.forEach(([off, opa]) => {
+                        const s = document.createElementNS(svgNS, "stop");
+                        s.setAttribute("offset", off);
+                        s.setAttribute("stop-color", SHADE_COLOR);
+                        s.setAttribute("stop-opacity", opa);
+                        g.appendChild(s);
+                    });
+                    return g;
+                };
+
+                // --- gradients (leggeri, direzionati) ---
+                const defs = document.createElementNS(svgNS, "defs");
+                // soffitto: più scuro vicino alla parete frontale, svanisce verso l’alto
+                defs.appendChild(
+                    makeGrad("grad-ceil", TL.x, TL.y, ceilL.x, ceilL.y, [
+                        ["0%", SHADE_OPACITY.ceil],
+                        ["100%", 0],
+                    ])
+                );
+                defs.appendChild(
+                    makeGrad("grad-ceil-R", TR.x, TR.y, ceilR.x, ceilR.y, [
+                        ["0%", SHADE_OPACITY.ceil],
+                        ["100%", 0],
+                    ])
+                );
+                // pavimento: più scuro vicino alla parete frontale, svanisce verso il basso
+                defs.appendChild(
+                    makeGrad("grad-floor", BL.x, BL.y, floorL.x, floorL.y, [
+                        ["0%", SHADE_OPACITY.floor],
+                        ["100%", 0],
+                    ])
+                );
+                defs.appendChild(
+                    makeGrad("grad-floor-R", BR.x, BR.y, floorR.x, floorR.y, [
+                        ["0%", SHADE_OPACITY.floor],
+                        ["100%", 0],
+                    ])
+                );
+                // parete sinistra: più scuro vicino al bordo frontale sinistro, svanisce verso fuori
+                defs.appendChild(
+                    makeGrad("grad-left", TL.x, TL.y, ceilL.x, ceilL.y, [
+                        ["0%", SHADE_OPACITY.left],
+                        ["100%", 0],
+                    ])
+                );
+                // parete destra: leggermente più chiara
+                defs.appendChild(
+                    makeGrad("grad-right", TR.x, TR.y, ceilR.x, ceilR.y, [
+                        ["0%", SHADE_OPACITY.right],
+                        ["100%", 0],
+                    ])
+                );
+                els.svg.appendChild(defs);
+
+                // --- riempimenti (dietro la parete frontale) ---
+                // soffitto (due trapezi uniti visivamente: sin e destra)
+                els.svg.appendChild(poly([TL, TR, ceilR, ceilL], "url(#grad-ceil)")); // la parte userà il grad a sinistra e destra (lato frontale spinge l'offset 0%)
+                // pavimento
+                els.svg.appendChild(poly([BL, BR, floorR, floorL], "url(#grad-floor)"));
+                // pareti laterali
+                els.svg.appendChild(poly([TL, BL, floorL, ceilL], "url(#grad-left)"));
+                els.svg.appendChild(poly([TR, BR, floorR, ceilR], "url(#grad-right)"));
+
+                // --- linee guida sui bordi (sopra ai fill) ---
+                els.svg.appendChild(makeLine(TL, ceilL));
+                els.svg.appendChild(makeLine(TR, ceilR));
+                els.svg.appendChild(makeLine(BL, floorL));
+                els.svg.appendChild(makeLine(BR, floorR));
+            }
+
+            // ====== Disegno ======
+            function drawAll() {
+                window.Linnea3D.draw({svg:els.svg,room,posts,modules,mode,placing,placingModule,ghostState,moduleGhost,
+                    color:shelfColor.value, rightmostId:computeRightmostId(),redraw:drawAll,
+                    remove:(kind,id)=>{pendingDelete={kind,id};openModal();}});
+            }
+
+
+            // ====== Topbar ======
+            function showTopbarFor(p) {
+                const isRightmost = p.id === computeRightmostId();
+                els.topbar.innerHTML = `
+	      <div class="row">
+	        <div><span class="muted">Altezza:</span> <strong>${p.h} cm</strong></div>
+	        <div><span class="muted">Dal basso:</span> <strong>${p.y} cm</strong></div>
+	        <div><span class="muted">Da sinistra:</span> <strong>${p.x} cm</strong></div>
+	      </div>
+	      <div class="actions">
+	        <button class="del" ${isRightmost ? "" : "disabled"} data-id="${p.id}">Elimina</button>
+	      </div>
+	    `;
+                els.topbar.style.display = "flex";
+            }
+            function showTopbarFirstPlacement(xLeftCm, yBottomCm, hCm) {
+                els.topbar.innerHTML = `
+	      <div class="row">
+	        <div><span class="muted">Primo montante</span></div>
+	        <div><span class="muted">Da sinistra:</span> <strong>${xLeftCm} cm</strong></div>
+	        <div><span class="muted">Dal basso:</span> <strong>${yBottomCm} cm</strong></div>
+	        <div><span class="muted">Altezza:</span> <strong>${hCm} cm</strong></div>
+	      </div>
+	    `;
+                els.topbar.style.display = "flex";
+            }
+            function hideTopbar() {
+                els.topbar.style.display = "none";
+                els.topbar.innerHTML = "";
+            }
+
+            // ====== Coordinate helper ======
+            function svgToRoomCoords(clientX,clientY) {
+                return window.Linnea3D.toRoom(els.svg,clientX,clientY);
+            }
+
+            // ====== Ghost montante ======
+            const ghostState = { x: 0, y: 0, valid: false, visible: false };
+            function updateGhostFromMouse_Posts(evt) {
+                if (mode !== "posts" || !placing) return;
+                const { sx, syFromTop } = svgToRoomCoords(evt.clientX, evt.clientY);
+
+                let xcm = sx + GHOST_OFFSET_CM.x;
+                let yTopCm = syFromTop + GHOST_OFFSET_CM.y;
+                let ycm = room.h - yTopCm - placing.h;
+
+                xcm = clamp(Math.round(xcm), 0, room.w - POST_WIDTH_CM);
+                ycm = clamp(Math.round(ycm), 0, room.h - placing.h);
+
+                const cands = generatePostCandidates(xcm, ycm, placing.h);
+                const snapped = pickBestCandidate(cands);
+                if (snapped) {
+                    xcm = snapped.x;
+                    ycm = snapped.y;
+                }
+
+                ghostState.x = xcm;
+                ghostState.y = ycm;
+                ghostState.valid = positionIsValidPost(xcm, ycm, placing.h);
+                ghostState.visible = true;
+
+                if (posts.length === 0) showTopbarFirstPlacement(ghostState.x, ghostState.y, placing.h);
+                drawAll();
+            }
+
+            // ====== Ghost modulo ======
+            const moduleGhost = {
+                x: 0,
+                y: 0,
+                w: 0,
+                h: 0,
+                valid: false,
+                visible: false,
+                L: null,
+                R: null,
+                startL: 0,
+                startR: 0,
+            };
+            function updateGhostFromMouse_Modules(evt) {
+                if (mode !== "modules" || !placingModule) return;
+                const { sx, syFromTop } = svgToRoomCoords(evt.clientX, evt.clientY);
+                const mx = sx;
+                const my = room.h - syFromTop;
+
+                const cands = generateModuleCandidates(mx, my, placingModule.width, placingModule.holes);
+                if (cands.length) {
+                    cands.sort((a, b) => a.score - b.score);
+                    const best = cands[0];
+                    const d = Math.sqrt(best.score);
+                    if (!MAGNET_ENABLED || d > MAGNET_RADIUS_CM) {
+                        moduleGhost.visible = false;
+                        moduleGhost.valid = false;
+                        drawAll();
+                        return;
+                    }
+                    Object.assign(moduleGhost, {
+                        x: best.geom.x,
+                        y: best.geom.y,
+                        w: best.geom.w,
+                        h: best.geom.h,
+                        valid: true,
+                        visible: true,
+                        L: best.L,
+                        R: best.R,
+                        startL: best.startL,
+                        startR: best.startR,
+                    });
+                } else {
+                    moduleGhost.visible = true;
+                    moduleGhost.valid = false;
+                    moduleGhost.x = mx;
+                    moduleGhost.y = my;
+                    //moduleGhost.w = placingModule.width - POST_WIDTH_CM;
+                    moduleGhost.w = placingModule.width; // 60 o 90
+                    moduleGhost.h = placingModule.holes * 8;
+                }
+                drawAll();
+            }
+
+            // ====== Eventi UI ======
+            document.getElementById("wc-pick").addEventListener("change", () => {
+                if (mode !== "posts") return;
+                const h = +els.pick.value || null;
+                placing = h ? { h } : null;
+                els.status.textContent = placing
+                    ? `Montante selezionato: ${placing.h} cm`
+                    : "Nessun montante selezionato";
+                if (!placing) hideTopbar();
+                drawAll();
+            });
+
+            //@deprecated
+            els.reset.addEventListener("click", () => {
+                if (mode !== "posts") return;
+                posts = [];
+                modules = [];
+                placing = null;
+                els.pick.value = "";
+                els.status.textContent = "Nessun montante selezionato";
+                hoverId = null;
+                hoverModuleId = null;
+                hideTopbar();
+                drawAll();
+            });
+
+            els.resetMontanti.addEventListener("click", () => {
+                if (mode !== "posts") return;
+                posts = [];
+                modules = [];
+                placing = null;
+                els.pick.value = "";
+                els.status.textContent = "Nessun montante selezionato";
+                hoverId = null;
+                hoverModuleId = null;
+                hideTopbar();
+                deselectAllCard();
+                drawAll();
+            });
+
+            ["input", "change"].forEach((ev) => {
+                els.roomW.addEventListener(ev, () => {
+                    if (mode === "posts") {
+                        room.w = +els.roomW.value;
+                        drawAll();
+                    }
+                });
+                els.roomH.addEventListener(ev, () => {
+                    if (mode === "posts") {
+                        room.h = +els.roomH.value;
+                        drawAll();
+                    }
+                });
+                els.scale.addEventListener(ev, () => {
+                    scale = +els.scale.value;
+                    drawAll();
+                });
+            });
+
+            // Fine posizionamento montanti
+            //@deprecated
+            els.finishPosts.addEventListener("click", () => {
+                els.controls.querySelectorAll(".wc-field").forEach((el) => (el.style.display = "none"));
+                els.finishPosts.style.display = "none";
+                els.modControls.style.display = "grid";
+                els.modControls.querySelectorAll(".wc-field").forEach((el) => (el.style.display = "grid"));
+                mode = "modules";
+                placing = null;
+                els.pick.value = "";
+                els.status.textContent = "Modalità moduli";
+                hideTopbar();
+            });
+
+            // Fine posizionamento montanti
+            els.terminaMontanti.addEventListener("click", () => {
+                els.resetMontanti.style.display = "none";
+                els.terminaMontanti.style.display = "none";
+                els.mainInfo.textContent =
+                    'Aggiungi ripiani e contenitori dal catalogo e posizionali nei fori liberi. ';
+                els.mainInfo2nd.textContent =
+                    '* Attenzione per rimuovere i montanti è necessario rimuovere tutti i pezzi e tornare alla schermata precedente con il tasto "cancella tutto"';
+                deselectAllCard();
+                chiudiTutto();
+                changeStateAccordion(1);
+                apriAccordion(1);
+
+                els.controls.querySelectorAll(".wc-field").forEach((el) => (el.style.display = "none"));
+                els.resetModuli.style.display = "grid";
+                els.aggiungiAlCarrello.style.display = "grid";
+                els.modControls.style.display = "grid";
+                els.modControls.querySelectorAll(".wc-field").forEach((el) => (el.style.display = "grid"));
+                mode = "modules";
+                placing = null;
+                els.pick.value = "";
+                els.status.textContent = "Modalità moduli";
+                hideTopbar();
+                drawAll();
+            });
+
+            // Palette moduli
+            els.modPick.addEventListener("change", () => {
+                if (mode !== "modules") return;
+                const key = els.modPick.value; // es. "60x2"
+                const item = key ? dataCatalogo.moduli[key] : null;
+                if (!item) {
+                    placingModule = null;
+                    els.modStatus.textContent = "Nessun modulo selezionato";
+                    moduleGhost.visible = false;
+                    moduleGhost.valid = false;
+                    drawAll();
+                    return;
+                }
+                placingModule = {
+                    id: item.id,
+                    width: item.width,
+                    holes: item.holes,
+                    image: item.image || null,
+                };
+                els.modStatus.textContent = `Modulo selezionato: ${item.width} cm — ${item.holes} fori`;
+                moduleGhost.visible = true;
+                moduleGhost.valid = false;
+            });
+
+            //@deprecated
+            els.modReset.addEventListener("click", () => {
+                if (mode !== "modules") return;
+                modules.forEach((m) => {
+                    const L = posts.find((p) => p.id === m.leftId);
+                    const R = posts.find((p) => p.id === m.rightId);
+                    if (L && L.occByNeighbor?.[R.id]) occupyRange(L.occByNeighbor[R.id], m.startL, m.holes, false);
+                    if (R && R.occByNeighbor?.[L.id]) occupyRange(R.occByNeighbor[L.id], m.startR, m.holes, false);
+                });
+                modules = [];
+                mode = "posts";
+                hoverModuleId = null;
+                drawAll();
+            });
+
+            els.resetModuli.addEventListener("click", () => {
+                if (mode !== "modules") return;
+                modules.forEach((m) => {
+                    const L = posts.find((p) => p.id === m.leftId);
+                    const R = posts.find((p) => p.id === m.rightId);
+                    if (L && L.occByNeighbor?.[R.id]) occupyRange(L.occByNeighbor[R.id], m.startL, m.holes, false);
+                    if (R && R.occByNeighbor?.[L.id]) occupyRange(R.occByNeighbor[L.id], m.startR, m.holes, false);
+                });
+                modules = [];
+                mode = "posts";
+                els.resetMontanti.style.display = "grid";
+                els.terminaMontanti.style.display = "grid";
+                els.resetModuli.style.display = "none";
+                els.aggiungiAlCarrello.style.display = "none";
+                els.mainInfo.textContent =
+                    'Posiziona i montanti da sinistra a destra, poi premi "Prosegui con l\'allestimento".';
+                els.mainInfo2nd.textContent =
+                    "* Attenzione: se devi rimuovere degli elementi procedi nell'ordine inverso.";
+                hoverModuleId = null;
+                deselectAllCard();
+                changeStateAccordion(2);
+                apriAccordion(0);
+                drawAll();
+            });
+
+            els.aggiungiAlCarrello.addEventListener("click", () => {
+                posts.forEach((p) => {
+                    console.log("p ", {
+                        id: p.id,
+                        productId: p.productId,
+                        variantId: p.variantId,
+                        x: p.x,
+                        y: p.y,
+                        h: p.h,
+                        image: p.image,
+                    });
+
+                    addToCart();
+                });
+
+                console.log("placing " + placing);
+                console.log("modules " + modules);
+                console.log("placingModule " + placingModule);
+            });
+
+            // ====== Mouse canvas ======
+            els.svg.addEventListener("mousemove", (e) => {
+                if (window.Linnea3D.isInteracting()) return;
+                if (mode === "posts") {
+                    if (placing) {
+                        updateGhostFromMouse_Posts(e);
+                    } else {
+                        const { sx, syFromTop } = svgToRoomCoords(e.clientX, e.clientY);
+                        const xcm = sx;
+                        const yFromBottom = room.h - syFromTop;
+                        const hit = posts.find(
+                            (p) =>
+                                xcm >= p.x &&
+                                xcm <= p.x + POST_WIDTH_CM &&
+                                yFromBottom >= p.y &&
+                                yFromBottom <= p.y + p.h
+                        );
+                        if (hit) {
+                            hoverId = hit.id;
+                            showTopbarFor(hit);
+                        } else {
+                            hoverId = null;
+                            hideTopbar();
+                        }
+                        drawAll();
+                    }
+                } else {
+                    hoverId = null;
+                    hideTopbar();
+                    if (placingModule) {
+                        updateGhostFromMouse_Modules(e);
+                    } else {
+                        const { sx, syFromTop } = svgToRoomCoords(e.clientX, e.clientY);
+                        const xcm = sx;
+                        const yFromBottom = room.h - syFromTop;
+                        const hitM = modules.find(
+                            (m) => xcm >= m.x && xcm <= m.x + m.w && yFromBottom >= m.y && yFromBottom <= m.y + m.h
+                        );
+                        hoverModuleId = hitM ? hitM.id : null;
+                        drawAll();
+                    }
+                }
+            });
+
+            els.svg.addEventListener("mouseleave", () => {
+                if (mode === "posts") {
+                    if (!placing) {
+                        hoverId = null;
+                        hideTopbar();
+                        drawAll();
+                    } else {
+                        if (posts.length === 0) hideTopbar();
+                        ghostState.visible = false;
+                        drawAll();
+                    }
+                } else {
+                    hoverModuleId = null;
+                    moduleGhost.visible = !!placingModule && false;
+                    drawAll();
+                }
+            });
+
+            // Click canvas: posizionamento o eliminazioni
+            els.svg.addEventListener("linnea-place", (e) => {
+                if (e.button !== 0) return;
+                const delPostNode = e.target.closest?.("[data-del-post-id]");
+                if (delPostNode && mode === "posts") {
+                    const id = delPostNode.getAttribute("data-del-post-id");
+                    if (id === computeRightmostId()) {
+                        pendingDelete = { kind: "post", id };
+                        openModal();
+                    }
+                    return;
+                }
+                const delModuleNode = e.target.closest?.("[data-del-module-id]");
+                if (delModuleNode && mode === "modules") {
+                    const id = delModuleNode.getAttribute("data-del-module-id");
+                    pendingDelete = { kind: "module", id };
+                    openModal();
+                    return;
+                }
+
+                if (mode === "posts") {
+                    if (placing) updateGhostFromMouse_Posts(e);
+                    if (placing && ghostState.valid) {
+                        const id = crypto.randomUUID();
+                        const post = {
+                            id: id,
+                            productId: placing.productId,
+                            variantId: placing.variantId,
+                            x: ghostState.x,
+                            y: ghostState.y,
+                            h: placing.h,
+                            image: placing.image || null,
+                        };
+                        initPostMeta(post);
+                        posts.push(post);
+                        placing = null;
+                        els.pick.value = "";
+                        els.status.textContent = "Nessun montante selezionato";
+                        ghostState.visible = false;
+                        hideTopbar();
+                        deselectAllCard();
+                        drawAll();
+                    }
+                } else {
+                    if (placingModule) updateGhostFromMouse_Modules(e);
+                    if (placingModule && moduleGhost.valid && moduleGhost.L && moduleGhost.R) {
+                        const L = moduleGhost.L,
+                            R = moduleGhost.R;
+                        const id = crypto.randomUUID();
+                        const m = {
+                            id: id,
+                            productId: placingModule.productId,
+                            variantId: placingModule.variantId,
+                            leftId: L.id,
+                            rightId: R.id,
+                            width: placingModule.width,
+                            holes: placingModule.holes,
+                            startL: moduleGhost.startL,
+                            startR: moduleGhost.startR,
+                            x: moduleGhost.x,
+                            y: moduleGhost.y,
+                            w: moduleGhost.w,
+                            h: moduleGhost.h,
+                            image: placingModule.image || null,
+                        };
+                        modules.push(m);
+                        const [occL, occR] = ensurePairOcc(L, R);
+                        occupyRange(occL, m.startL, m.holes, true);
+                        occupyRange(occR, m.startR, m.holes, true);
+
+                        placingModule = null;
+                        els.modPick.value = "";
+                        els.modStatus.textContent = "Nessun modulo selezionato";
+                        moduleGhost.visible = false;
+                        deselectAllCard();
+                        drawAll();
+                    }
+                }
+            });
+
+            // Topbar elimina montante
+            els.topbar.addEventListener("click", (e) => {
+                const btn = e.target.closest(".del");
+                if (!btn) return;
+                const id = btn.getAttribute("data-id");
+                if (id !== computeRightmostId()) return;
+                pendingDelete = { kind: "post", id };
+                openModal();
+            });
+
+            // ====== Modal ======
+            function openModal() {
+                els.modal.style.display = "flex";
+                els.modal.setAttribute("aria-hidden", "false");
+            }
+            function closeModal() {
+                els.modal.style.display = "none";
+                els.modal.setAttribute("aria-hidden", "true");
+            }
+            els.modal.addEventListener("click", (e) => {
+                if (e.target === els.modal) closeModal();
+            });
+            els.modal.querySelector('[data-act="cancel"]').addEventListener("click", closeModal);
+            els.modal.querySelector('[data-act="confirm"]').addEventListener("click", () => {
+                if (!pendingDelete.kind) {
+                    closeModal();
+                    return;
+                }
+                if (pendingDelete.kind === "post") {
+                    const rid = computeRightmostId();
+                    if (pendingDelete.id === rid) {
+                        const usedByModule = modules.some((m) => m.leftId === rid || m.rightId === rid);
+                        if (!usedByModule) {
+                            posts = posts.filter((p) => p.id !== rid);
+                        }
+                    }
+                } else if (pendingDelete.kind === "module") {
+                    const m = modules.find((mm) => mm.id === pendingDelete.id);
+                    if (m) {
+                        const L = posts.find((p) => p.id === m.leftId);
+                        const R = posts.find((p) => p.id === m.rightId);
+                        if (L && L.occByNeighbor?.[R.id]) occupyRange(L.occByNeighbor[R.id], m.startL, m.holes, false);
+                        if (R && R.occByNeighbor?.[L.id]) occupyRange(R.occByNeighbor[L.id], m.startR, m.holes, false);
+                        modules = modules.filter((mm) => mm.id !== m.id);
+                    }
+                }
+                pendingDelete = { kind: null, id: null };
+                closeModal();
+                drawAll();
+            });
+
+            // ====== Tasto destro: annulla inserimento ======
+            document.addEventListener("keydown", (e) => {
+                if (e.key !== "Escape") return;
+                let cancelled = false;
+                if (mode === "posts" && placing) {
+                    placing = null;
+                    els.pick.value = "";
+                    els.status.textContent = "Nessun montante selezionato";
+                    ghostState.visible = false;
+                    if (posts.length === 0) hideTopbar();
+                    cancelled = true;
+                }
+                if (mode === "modules" && placingModule) {
+                    placingModule = null;
+                    els.modPick.value = "";
+                    els.modStatus.textContent = "Nessun modulo selezionato";
+                    moduleGhost.visible = false;
+                    moduleGhost.valid = false;
+                    cancelled = true;
+                }
+                if (cancelled) {
+                    e.preventDefault();
+                    drawAll();
+                }
+            });
+
+            // ====== Primo draw ======
+            drawAll();
+
+            // --- TOGGLE SIDEBAR CON CIRCOLETTO ---
+            const app = document.querySelector(".app");
+            const toggleSidebarBtn = document.getElementById("toggleSidebar");
+
+            toggleSidebarBtn.addEventListener("click", () => {
+                app.classList.toggle("sidebar-collapsed");
+                const collapsed = app.classList.contains("sidebar-collapsed");
+                toggleSidebarBtn.innerHTML = collapsed ? "&laquo;" : "&raquo;";
+                toggleSidebarBtn.setAttribute(
+                    "aria-label",
+                    collapsed ? "Mostra pannello destro" : "Nascondi pannello destro"
+                );
+            });
+
+            // --- DATI PER GENERAZIONE AUTOMATICA OGGETTI CON ATTRIBUTI ---
+            const dataCatalogo = {
+                montanti: [],
+                ripiani: [],
+                contenitori: [],
+                /*
+                  montanti: [
+                    {
+                      titolo: "Montante Beige Luxor da 192 cm",
+                      tipo: "MONTANTE",
+                      altezza: 192,
+                      colore: "Beige Luxor",
+                      fori: 24,
+                      image : "https://cdn.shopify.com/s/files/1/0552/6582/0862/files/linnea_montante_192.png?v=1772018354",
+                      preview: "https://hiro.design/cdn/shop/files/HI01378MontantecremaglieraperLinnea-lunghezza191cm.jpg?v=1754661643&width=200"
+                    },
+                    {
+                      titolo: "Montante Beige Luxor da 96 cm",
+                      tipo: "MONTANTE",
+                      altezza: 96,
+                      colore: "Beige Luxor",
+                      fori: 12,
+                      image: "https://cdn.shopify.com/s/files/1/0552/6582/0862/files/linnea_montante_96.png?v=1772018355",
+                      preview: "https://hiro.design/cdn/shop/files/HI01343MontantecremaglieraperLinnea-lunghezza96cm.jpg?v=1754662076&width=200"
+                    },
+                    {
+                      titolo: "Montante Beige Luxor da 48 cm",
+                      tipo: "MONTANTE",
+                      altezza: 48,
+                      colore: "Beige Luxor",
+                      fori: 6,
+                      image: "https://cdn.shopify.com/s/files/1/0552/6582/0862/files/linnea_montante_48.png?v=1772018355",
+                      preview: "https://hiro.design/cdn/shop/files/HI01384MontantecremaglieraperLinnea-lunghezza48cm_657ea853-4489-40e4-b14f-f91e384dc95a.jpg?v=1754662344&width=200"
+                    }
+                  ],
+                  ripiani: [
+                    {
+                      titolo: "Mensola con Barra Appendiabiti - Larghezza 60 cm, profondità 29 cm",
+                      tipo: "RIPIANO",
+                      larghezza: 60,
+                      profondita: 29,
+                      colore: "Beige Luxor",
+                      fori: 2,
+                      image : "https://cdn.shopify.com/s/files/1/0552/6582/0862/files/linnea_mensola_60_VERS_2.png?v=1772020509",
+                      preview: "https://hiro.design/cdn/shop/files/MensolaperLinnea-larghezza60cm_profondita29cm-BeigeLuxor.jpg?v=1754296471&width=200"
+                    },
+                    {
+                      titolo: "Mensola con Barra Appendiabiti - Larghezza 90 cm, profondità 29 cm",
+                      tipo: "RIPIANO",
+                      larghezza: 90,
+                      profondita: 29,
+                      colore: "Beige Luxor",
+                      fori: 2,
+                      image: "https://cdn.shopify.com/s/files/1/0552/6582/0862/files/linnea_mensola_90_VERS_2.png?v=1772020786",
+                      preview: "https://hiro.design/cdn/shop/files/MensolaperLinnea-larghezza90cm_profondita29cm-BeigeLuxor.jpg?v=1754296399&width=200"
+                    }
+                  ],
+                  contenitori: [
+                    {
+                      titolo: "Modulo Contenitore Appeso con Ante, Larghezza 60 cm",
+                      tipo: "CONTENITORE",
+                      larghezza: 60,
+                      profondita: 29,
+                      colore: "Beige Luxor",
+                      fori: 6,
+                      image: "https://cdn.shopify.com/s/files/1/0552/6582/0862/files/linnea_modulo_contenitore_60.png?v=1772021436",
+                      preview: "https://hiro.design/cdn/shop/files/HI01408_Modulo_contenitore_con_anta_doppia_per_Linnea_larghezza_60_cm.jpg?v=1757058346&width=200"
+                    },
+                    {
+                      titolo: "Modulo Contenitore Appeso con Ante, Larghezza 90 cm",
+                      tipo: "CONTENITORE",
+                      larghezza: 90,
+                      profondita: 29,
+                      colore: "Beige Luxor",
+                      fori: 6,
+                      image: "https://cdn.shopify.com/s/files/1/0552/6582/0862/files/linnea_modulo_contenitore_90.png?v=1772021436",
+                      preview: "https://hiro.design/cdn/shop/files/ModulocontenitoreconantadoppiaperLinnea-larghezza90cm.jpg?v=1754296314&width=200"
+                    }
+                  ]
+                */
+            };
+
+            let selectedCard = null; // solo un elemento selezionato alla volta
+
+            function deselectAllCard() {
+                const cards = document.querySelectorAll(".object-card");
+
+                cards.forEach((card) => {
+                    card.classList.remove("selected");
+                });
+                selectedCard = null;
+            }
+
+            function creaCard(item) {
+                const card = document.createElement("div");
+                card.className = "object-card";
+                card.id = item.productId;
+
+                // dataset con gli attributi
+                card.dataset.productId = item.productId;
+                card.dataset.variantId = item.variantId;
+                card.dataset.titolo = item.titolo;
+                card.dataset.tipo = item.tipo;
+                if (item.altezza !== undefined) card.dataset.altezza = item.altezza;
+                if (item.larghezza !== undefined) card.dataset.larghezza = item.larghezza;
+                if (item.profondita !== undefined) card.dataset.profondita = item.profondita;
+                card.dataset.colore = item.colore;
+                card.dataset.fori = item.fori;
+                card.dataset.image = item.image;
+
+                /*
+                  const img = document.createElement("div");
+                  img.className = "object-image";
+                  img.textContent = "Img";
+                  */
+
+                const img = document.createElement("img");
+                img.className = "object-image";
+                img.width = 119;
+                img.src =
+                    "https://hiro.design/cdn/shop/files/HI01378MontantecremaglieraperLinnea-lunghezza191cm-VerdeFossile.jpg?v=1754661277&width=150";
+                if (item.preview && item.preview !== null && item.preview !== "null") img.src = item.preview;
+
+                const label = document.createElement("div");
+                label.className = "object-title";
+                label.textContent = item.titolo;
+
+                const meta = document.createElement("div");
+                meta.className = "object-meta";
+
+                if (item.tipo === "MONTANTE") {
+                    meta.textContent = `${item.tipo} · h ${item.altezza} · ${item.colore} · fori ${item.fori}`;
+                } else {
+                    meta.textContent = `${item.tipo} · L ${item.larghezza} · P ${item.profondita} · ${item.colore} · fori ${item.fori}`;
+                }
+
+                card.appendChild(img);
+                card.appendChild(label);
+                //card.appendChild(meta); // SPENTO
+
+                // Selezione singola globale
+                card.addEventListener("click", () => {
+                    if (selectedCard === card) {
+                        // opzionale: deseleziona se clicchi di nuovo sullo stesso
+                        card.classList.remove("selected");
+                        selectedCard = null;
+
+                        if (mode === "posts") {
+                            placing = null;
+                            els.pick.value = "";
+                            els.status.textContent = "Nessun montante selezionato";
+                            hoverId = null;
+                            hoverModuleId = null;
+                            hideTopbar();
+                            drawAll();
+                        }
+
+                        if (mode === "modules") {
+                            placingModule = null;
+                            els.modStatus.textContent = "Nessun modulo selezionato";
+                            moduleGhost.visible = false;
+                            moduleGhost.valid = false;
+                            drawAll();
+                        }
+
+                        return;
+                    }
+
+                    if (selectedCard) {
+                        selectedCard.classList.remove("selected");
+                    }
+                    card.classList.add("selected");
+                    selectedCard = card;
+
+                    // Debug: puoi vedere gli attributi nel console.log
+                    console.log("Selezionato:", {
+                        productId: card.dataset.productId,
+                        variantId: card.dataset.variantId,
+                        titolo: card.dataset.titolo,
+                        tipo: card.dataset.tipo,
+                        altezza: card.dataset.altezza,
+                        larghezza: card.dataset.larghezza,
+                        profondita: card.dataset.profondita,
+                        colore: card.dataset.colore,
+                        fori: card.dataset.fori,
+                        image: card.dataset.image,
+                    });
+
+                    if (mode === "posts") {
+                        if (card.dataset.altezza !== undefined) {
+                            const h = parseInt(card.dataset.altezza) || null;
+                            var image = card.dataset.image || null;
+                            if (card.dataset.image !== undefined)
+                                placing = {
+                                    productId: card.dataset.productId,
+                                    variantId: card.dataset.variantId,
+                                    h,
+                                    image,
+                                };
+                            else
+                                placing = h
+                                    ? {
+                                          productId: card.dataset.productId,
+                                          variantId: card.dataset.variantId,
+                                          h,
+                                      }
+                                    : null;
+                            //placing = h ? { h } : null;
+                            els.status.textContent = placing
+                                ? `Montante selezionato: ${placing.h} cm`
+                                : "Nessun montante selezionato";
+                            if (!placing) hideTopbar();
+                            drawAll();
+                        }
+                        return;
+                    }
+
+                    if (mode === "modules") {
+                        if (card.dataset.larghezza !== undefined && card.dataset.fori !== undefined) {
+                            const w = parseInt(card.dataset.larghezza) || null;
+                            const holes = parseInt(card.dataset.fori) || null;
+                            var image = card.dataset.image || null;
+                            if (card.dataset.image !== undefined)
+                                placingModule = {
+                                    productId: card.dataset.productId,
+                                    variantId: card.dataset.variantId,
+                                    width: w,
+                                    holes,
+                                    image,
+                                };
+                            else
+                                placingModule = {
+                                    productId: card.dataset.productId,
+                                    variantId: card.dataset.variantId,
+                                    width: w,
+                                    holes,
+                                };
+                            els.modStatus.textContent = `Modulo selezionato: ${w} cm — ${holes} fori`;
+                            moduleGhost.visible = true;
+                            moduleGhost.valid = false;
+                        }
+                    }
+                });
+
+                return card;
+            }
+
+            function popolaAccordion() {
+                const items = document.querySelectorAll(".accordion-item");
+
+                items.forEach((item) => {
+                    const categoria = item.dataset.category;
+                    const inner = item.querySelector(".accordion-inner");
+                    inner.innerHTML = "";
+
+                    const lista = dataCatalogo[categoria] || [];
+                    const grid = document.createElement("div");
+                    grid.className = "item-grid";
+
+                    lista.forEach((obj) => {
+                        grid.appendChild(creaCard(obj));
+                    });
+
+                    inner.appendChild(grid);
+                });
+            }
+
+            //popolaAccordion();
+
+            // --- ACCORDION: animazione fluida + solo uno aperto + piena altezza ---
+            const accordionItems = document.querySelectorAll(".accordion-item");
+
+            function chiudiTutto(tranne = null) {
+                accordionItems.forEach((item) => {
+                    if (item === tranne) return;
+
+                    item.classList.remove("open");
+                    item.style.flex = "0 0 auto";
+                    const content = item.querySelector(".accordion-content");
+                    content.style.height = "0px";
+                });
+            }
+
+            function changeStateAccordion(phase) {
+                accordionItems.forEach((item, index) => {
+                    const content = item.querySelector(".accordion-content");
+
+                    if (phase === 1) {
+                        if (index === 0) {
+                            item.classList.add("disabled");
+                        } else {
+                            item.classList.remove("disabled");
+                        }
+                    } else {
+                        if (index === 0) {
+                            item.classList.remove("disabled");
+                        } else {
+                            item.classList.add("disabled");
+                        }
+                    }
+                });
+            }
+
+            function apriAccordion(number) {
+                accordionItems.forEach((item, index) => {
+                    const content = item.querySelector(".accordion-content");
+
+                    if (index === number) {
+                        if (!item.classList.contains("disabled")) {
+                            item.classList.add("open");
+                            item.style.flex = "1 1 auto";
+                            content.style.height = content.scrollHeight + "px";
+                            content.style.height = "100%";
+                        }
+                    } else {
+                        item.classList.remove("open");
+                        item.style.flex = "0 0 auto";
+                    }
+                });
+            }
+
+            accordionItems.forEach((item, index) => {
+                const header = item.querySelector(".accordion-header");
+                const content = item.querySelector(".accordion-content");
+
+                // apri il primo di default
+                if (index === 0) {
+                    item.classList.add("open");
+                    item.style.flex = "1 1 auto";
+                    content.style.height = content.scrollHeight + "px";
+                    content.style.height = "100%";
+                }
+
+                header.addEventListener("click", () => {
+                    if (item.classList.contains("disabled")) return;
+
+                    const isOpen = item.classList.contains("open");
+
+                    if (isOpen) {
+                        item.classList.remove("open");
+                        item.style.flex = "0 0 auto";
+                        content.style.height = "0px";
+                    } else {
+                        chiudiTutto(item);
+                        item.classList.add("open");
+                        item.style.flex = "1 1 auto";
+                        content.style.height = content.scrollHeight + "px";
+                        content.style.height = "100%";
+                    }
+                });
+            });
+
+            // aggiorna altezza dell'accordion aperto al resize
+            window.addEventListener("resize", () => {
+                accordionItems.forEach((item) => {
+                    if (item.classList.contains("open")) {
+                        const content = item.querySelector(".accordion-content");
+                        content.style.height = content.scrollHeight + "px";
+                    }
+                });
+            });
+        })();
+    </script>
+</body></html>
